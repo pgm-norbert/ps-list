@@ -53,6 +53,13 @@ export type ProcessDescriptor = {
 	readonly path?: string;
 
 	/**
+	Best-effort command line arguments without the executable path/name.
+
+	Not supported on Windows.
+	*/
+	readonly args?: string;
+
+	/**
 	The date and time when the process was started.
 
 	Not supported on Windows. May be `undefined` if the date cannot be parsed.

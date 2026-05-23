@@ -96,6 +96,48 @@ const resolveExecutablePath = (operatingSystemPlatform, processId, commandLine) 
 	return extractExecutablePath(commandLine);
 };
 
+const stripCommandPrefix = (commandLine, commandPrefix) => {
+	if (!commandPrefix || commandLine === commandPrefix) {
+		return '';
+	}
+
+	if (commandLine.startsWith(`${commandPrefix} `)) {
+		return commandLine.slice(commandPrefix.length + 1).trim();
+	}
+
+	return undefined;
+};
+
+const extractArguments = (commandLine, executablePath, commandName) => {
+	if (!commandLine) {
+		return '';
+	}
+
+	if (executablePath) {
+		const unquotedPathArguments = stripCommandPrefix(commandLine, executablePath);
+		if (unquotedPathArguments !== undefined) {
+			return unquotedPathArguments;
+		}
+
+		const quotedPathArguments = stripCommandPrefix(commandLine, `"${executablePath}"`);
+		if (quotedPathArguments !== undefined) {
+			return quotedPathArguments;
+		}
+
+		const executableNameArguments = stripCommandPrefix(commandLine, path.basename(executablePath));
+		if (executableNameArguments !== undefined) {
+			return executableNameArguments;
+		}
+	}
+
+	const commandNameArguments = stripCommandPrefix(commandLine, commandName);
+	if (commandNameArguments !== undefined) {
+		return commandNameArguments;
+	}
+
+	return '';
+};
+
 // Parse and validate numeric field with fallback
 const parseNumericField = (fieldValue, parserFunction = Number.parseInt, defaultValue = 0) => {
 	if (!fieldValue) {
@@ -127,6 +169,7 @@ const parseProcessFields = ({processId, parentProcessId, userId, cpuUsage, memor
 
 	// Resolve executable path from command line
 	const resolvedExecutablePath = resolveExecutablePath(process.platform, parsedProcessId, command);
+	const arguments_ = extractArguments(command || '', resolvedExecutablePath, commandName || '');
 
 	// Derive process name: prefer basename of path, fallback to command name
 	const derivedProcessName = resolvedExecutablePath ? path.basename(resolvedExecutablePath) : (commandName || '');
@@ -139,6 +182,7 @@ const parseProcessFields = ({processId, parentProcessId, userId, cpuUsage, memor
 		memory: parsedMemoryUsagePercentage,
 		name: derivedProcessName,
 		path: resolvedExecutablePath,
+		args: arguments_,
 		startTime: makeStartTime(startTimeString),
 		cmd: command || '',
 	};
